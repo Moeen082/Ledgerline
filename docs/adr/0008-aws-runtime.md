@@ -35,7 +35,7 @@ Region `us-east-1`. Each piece and the reason for it:
 - An SSM Parameter Store SecureString holds the OpenRouter demo key. The standard tier is free. The
   worker reads it once per cold start.
 - CloudWatch Logs keeps Lambda logs for 14 days, with one JSON line per document recording cost,
-  latency and the accepted and flagged counts.
+  total time, time per pipeline stage, and the accepted and flagged counts.
 - IAM gives each function its own role, limited to its bucket prefixes, the table and the one
   parameter.
 

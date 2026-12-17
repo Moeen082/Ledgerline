@@ -19,14 +19,20 @@ automatically. The rest are highlighted for review, with the reason.
 
 Not measured yet. Accuracy will be measured on 500 invoices from the public DocILE dataset that the
 system never sees during development, and compared with Amazon Textract's invoice reader on the same
-invoices. This section will then give three numbers: how many fields it gets right, how many
-invoices need no human check, and how often a value it accepted on its own was wrong.
+invoices. This section will then give three numbers, all measured on those 500 test invoices: how
+many fields it gets right, how many invoices need no human check, and how often a value it accepted
+on its own was wrong. The system is tuned to accept values only when it expects 99% of them to be
+right. The figure shown here will be the one it actually reaches on the test invoices.
 
-## What it costs
+## What it costs and how long it takes
 
 Not measured yet. The design caps the model cost at Amazon Textract's list price of $0.01 per page,
-and the demo's fixed AWS cost is estimated at under $1 a month. Measured cost and processing time
-per document will appear here.
+and the demo's fixed AWS cost is estimated at under $1 a month. Measured cost per document will
+appear here.
+
+Speed will be shown as the typical time from upload to result for a one-page invoice, the time for
+a slow one, and the extra time each additional page adds, measured both in testing and on the live
+demo.
 
 ## Live demo
 
@@ -49,7 +55,8 @@ The design, one decision per record:
   gateway
 - [0010](docs/adr/0010-demo-guards.md): rate limits, spending caps and 24-hour data deletion
 - [0011](docs/adr/0011-infrastructure-as-code.md): Terraform with `./dev up` and `./dev down`
+- [0012](docs/adr/0012-speed-per-document.md): how time per document is measured and reported
 
 Every command goes through `./dev`. Run `./dev setup` once after cloning, then `./dev check`
-before committing. `./dev status` shows the active plan. `./dev eval`, `./dev up` and `./dev down`
-arrive with the code. Working rules for people and coding agents are in [AGENTS.md](AGENTS.md).
+before committing. `./dev status` shows the active plan. `./dev eval`, `./dev speedtest`, `./dev up` and
+`./dev down` arrive with the code. Working rules for people and coding agents are in [AGENTS.md](AGENTS.md).

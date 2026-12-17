@@ -37,13 +37,13 @@ Metrics, over the 14 fields of ADR-0003:
 - Field F1 after normalization. Dates, amounts, IDs, currency codes and IBANs must match exactly.
   Names and addresses are compared after normalizing case, whitespace and punctuation. A correctly
   predicted absence counts as correct.
-- Review policy: the precision and coverage of auto-accepted fields, the share of documents that
-  pass with no field flagged, and the error rate among those documents.
+- Auto-accept results on the test split, at the threshold frozen on dev (ADR-0007): the precision
+  and coverage of auto-accepted fields, the share of documents that pass with no field flagged, and
+  the error rate among those documents.
 - DocILE's official localization metric, from its own evaluator, so the results compare with
   published work.
-- Cost per document in USD (provider-reported model usage plus Lambda compute at list price) and
-  latency per document (median and 95th percentile), measured in the same container image that runs
-  in AWS (ADR-0008).
+- Cost per document in USD (provider-reported model usage plus Lambda compute at list price), and
+  time per document as defined in ADR-0012.
 - 95% confidence intervals by bootstrap over documents. Comparisons with the baseline are paired on
   the same documents.
 
@@ -65,7 +65,8 @@ test run misses this, the README reports the miss.
 baselines and the pipeline, scores them and writes `eval/runs/<date>-<config hash>/` containing
 the metrics, the configuration and a per-field right-or-wrong record with no document text. Raw
 model and Textract responses are cached under `eval/cache/` (gitignored), keyed by document hash
-and configuration hash, so a rerun with a warm cache is free and gives the same numbers. A cold run
+and configuration hash, so a rerun with a warm cache is free and gives the same accuracy and cost
+numbers. Timing comes from cold runs only (ADR-0012). A cold run
 of the test split is estimated at under $10 of Textract credits and a few dollars of OpenRouter
 usage.
 

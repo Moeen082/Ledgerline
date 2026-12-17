@@ -43,6 +43,17 @@ The same threshold search runs on Textract's own confidence scores on dev, so th
 ADR-0004 asks one question of both systems: at 99% precision, how many fields and documents go
 through without a person?
 
+Reporting on the test split:
+
+- The threshold is frozen before the test run and is not changed after it.
+- At that threshold, the test run reports the share of auto-accepted fields that are correct, with
+  a 95% bootstrap interval, the share of fields auto-accepted, the same two figures for each field,
+  the share of documents that pass straight through, and how many of those contain at least one
+  wrong value.
+- The dev figure is shown beside each test figure, so any drop from tuning to test is visible.
+- Textract is reported the same way at its own dev threshold.
+- The README publishes the measured test figure. The 99% target is never quoted as a result.
+
 ## Consequences
 
 The business reading is direct: the share of invoices nobody needs to check, and how often an

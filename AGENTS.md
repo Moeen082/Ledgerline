@@ -4,7 +4,7 @@ Ledgerline turns invoices into structured fields with a box and a calibrated con
 value, and sends uncertain values to review. It is a public portfolio project. Senior engineers
 read the architecture, code and evaluation, and business owners use the live demo and the README.
 Phase 1 covers invoices only. Bank statements are a later phase with their own ADR, so do not add
-code for them now. Design decisions are ADR-0003 to ADR-0011 in `docs/adr/`.
+code for them now. Design decisions are ADR-0003 to ADR-0012 in `docs/adr/`.
 
 ## Commands
 
