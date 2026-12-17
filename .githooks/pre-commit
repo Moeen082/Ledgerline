@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Installed by ./dev setup (core.hooksPath). Fast checks only; CI runs the full ./dev check.
+exec ./dev check --fast

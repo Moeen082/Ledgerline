@@ -1,0 +1,141 @@
+#!/usr/bin/env bash
+# One entry point for people, agents, git hooks and CI. Run ./dev help.
+set -euo pipefail
+cd "$(dirname "$0")"
+LOGS=.dev/logs
+
+# ---- project commands: edit this block when the toolchain changes ----
+cmd_setup() {
+  :
+  git config core.hooksPath .githooks 2>/dev/null || true
+}
+cmd_fix() {
+  :
+}
+cmd_test() {
+  echo "no test suite yet"
+}
+# Checks in run order; FAST is the subset the pre-commit and Stop hooks run.
+CHECKS=" docs"
+FAST=" docs"
+# ---- end of project commands ----
+
+# Keeps agent-facing docs small and well-formed (AGENTS.md, ADRs, plans) and catches unfilled bootstrap markers.
+check_docs() {
+  local bad=0 f n
+  n=$(wc -l < AGENTS.md)
+  [ "$n" -le 150 ] || { echo "AGENTS.md has $n lines (limit 150): move detail to docs/"; bad=1; }
+  for f in docs/adr/[0-9]*.md; do
+    [ -e "$f" ] || continue
+    for h in '## Context' '## Decision' '## Consequences'; do
+      grep -q "^$h" "$f" || { echo "$f: missing '$h'"; bad=1; }
+    done
+    grep -qi '^status:' "$f" || { echo "$f: missing 'Status:' line"; bad=1; }
+    n=$(wc -w < "$f")
+    [ "$n" -le 700 ] || { echo "$f: $n words (limit 700)"; bad=1; }
+  done
+  for f in docs/plans/*.md; do
+    [ -e "$f" ] && [ "$f" != docs/plans/README.md ] || continue
+    n=$(grep -c '^## Next Action' "$f" || true)
+    [ "$n" -eq 1 ] || { echo "$f: needs exactly one '## Next Action' (has $n)"; bad=1; }
+    n=$(wc -c < "$f")
+    [ "$n" -le 32768 ] || { echo "$f: $n bytes (limit 32768): move finished detail to docs/plans/done/"; bad=1; }
+  done
+  # The bracket keeps this line from matching itself when the repository is searched for markers.
+  # Judged by output, not exit status: grep exits 2 when README.md is absent even if other files match.
+  f=$(grep -rn 'TODO(bootstrap[)]' AGENTS.md README.md docs 2>/dev/null || true)
+  [ -z "$f" ] || { echo "$f"; bad=1; }
+  return "$bad"
+}
+
+# Runs each check with output captured to a log; prints one line per check and the tail of failures.
+run_checks() {
+  mkdir -p "$LOGS"
+  local failed=0 s t
+  for s in $1; do
+    t=$SECONDS
+    if "check_$s" >"$LOGS/$s.log" 2>&1; then
+      printf 'PASS %-10s %3ss\n' "$s" $((SECONDS - t))
+    else
+      printf 'FAIL %-10s %3ss  log: %s\n' "$s" $((SECONDS - t)) "$LOGS/$s.log"
+      tail -n 30 "$LOGS/$s.log" | sed 's/^/  | /'
+      failed=1
+    fi
+  done
+  return "$failed"
+}
+
+next_number() {
+  local last
+  last=$(ls "$1" 2>/dev/null | grep -Eo '^[0-9]{4}' | sort -n | tail -1)
+  printf '%04d' $((10#${last:-0} + 1))
+}
+
+# Literal substitution: titles may contain characters that sed and awk gsub treat specially.
+fill_template() {
+  T="$1" D="$(date +%F)" awk '{
+    # Placeholders occur once per template line; one pass also stops a title that contains one from looping.
+    if ((i = index($0, "@@TITLE@@")) > 0) $0 = substr($0, 1, i - 1) ENVIRON["T"] substr($0, i + 9)
+    if ((i = index($0, "@@DATE@@")) > 0) $0 = substr($0, 1, i - 1) ENVIRON["D"] substr($0, i + 8)
+    print
+  }' "$2"
+}
+
+slug() {
+  local s
+  s=$(printf '%s' "$*" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/^-//; s/-$//')
+  printf '%s' "${s:-untitled}"
+}
+
+cmd_adr() {
+  [ $# -gt 0 ] || { echo "usage: ./dev adr <title>"; exit 2; }
+  local f
+  f="docs/adr/$(next_number docs/adr)-$(slug "$@").md"
+  fill_template "$*" docs/adr/TEMPLATE.md > "$f"
+  echo "$f"
+}
+
+cmd_plan() {
+  [ $# -gt 0 ] || { echo "usage: ./dev plan <title>"; exit 2; }
+  local f
+  f="docs/plans/$(date +%Y%m%d)-$(slug "$@").md"
+  [ ! -e "$f" ] || { echo "$f already exists; choose another title"; exit 1; }
+  fill_template "$*" docs/plans/TEMPLATE.md > "$f"
+  echo "$f"
+}
+
+# Live state is derived from files, never kept in a second registry.
+cmd_status() {
+  local f next
+  if git rev-parse --git-dir >/dev/null 2>&1; then
+    echo "branch: $(git branch --show-current)  uncommitted: $(git status --porcelain | wc -l | tr -d ' ') files"
+  fi
+  for f in docs/plans/*.md; do
+    [ -e "$f" ] && [ "$f" != docs/plans/README.md ] && [ "$f" != docs/plans/TEMPLATE.md ] || continue
+    next=$(awk '/^## Next Action/{f=1;next} /^## /{f=0} f&&NF{print;exit}' "$f")
+    echo "plan: $f | next: ${next:-MISSING}"
+  done
+}
+usage() {
+  cat <<'EOF'
+./dev setup             install dependencies and git hooks (idempotent)
+./dev check [--fast]    all checks, one PASS/FAIL line each; logs in .dev/logs/
+./dev fix               apply formatters and safe autofixes
+./dev test [args]       run tests verbosely, arguments passed through
+./dev status            branch, uncommitted files, active plans and their next action
+./dev adr <title>       new decision record in docs/adr/
+./dev plan <title>      new execution plan in docs/plans/
+EOF
+}
+
+case "${1:-help}" in
+  setup) cmd_setup ;;
+  check) if [ "${2:-}" = --fast ]; then run_checks "$FAST"; else run_checks "$CHECKS"; fi ;;
+  fix) cmd_fix ;;
+  test) shift; cmd_test "$@" ;;
+  status) cmd_status ;;
+  adr) shift; cmd_adr "$@" ;;
+  plan) shift; cmd_plan "$@" ;;
+  help | -h | --help) usage ;;
+  *) usage; exit 2 ;;
+esac

@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.dev/
+.DS_Store
+.claude/settings.local.json
+CLAUDE.local.md
+
+# Downloaded dataset and model-response cache: DocILE is not ours to redistribute (ADR-0004)
+data/
+eval/cache/
+# Terraform state and plugins stay local (ADR-0011)
+infra/.terraform/
+infra/*.tfstate
+infra/*.tfstate.*
